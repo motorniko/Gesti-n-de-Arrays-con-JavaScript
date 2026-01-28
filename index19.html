@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Días</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+    <style>
+        body {
+            background: linear-gradient(to right, #eef2f3, #d9e2ec);
+        }
+
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #6c757d;
+            margin-top: 1rem;
+        }
+
+        ul li {
+            border-radius: 8px;
+            margin-bottom: 5px;
+            cursor: grab;
+        }
+
+        ul li.dragging {
+            opacity: 0.5;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-7">
+
+                <div class="card">
+                    <div class="card-header bg-primary text-white text-center">
+                        <h4 class="mb-0">Arrays</h4>
+                        <small>Días de la semana</small>
+                    </div>
+
+                    <div class="card-body">
+
+                        <!-- search -->
+                        <div class="section-title">Buscar</div>
+                        <div class="input-group mb-2">
+                            <input type="number" class="form-control" id="numero" placeholder="Número del elemento">
+                            <div class="input-group-append">
+                                <button class="btn btn-success" onclick="mostrarDia()">Mostrar</button>
+                            </div>
+                        </div>
+
+                        <!-- add -->
+                        <div class="section-title">Agregar</div>
+                        <div class="form-row mb-2">
+                            <div class="col">
+                                <input type="text" class="form-control" id="nuevoDia" placeholder="Nuevo elemento">
+                            </div>
+                            <div class="col">
+                                <input type="number" class="form-control" id="posicionAgregar"
+                                    placeholder="En la posicion">
+                            </div>
+                            <div class="col">
+                                <button class="btn btn-warning btn-block" onclick="agregarDia()">Agregar</button>
+                            </div>
+                        </div>
+
+                        <!-- edit -->
+                        <div class="section-title">Editar</div>
+                        <div class="form-row mb-2">
+                            <div class="col">
+                                <input type="number" class="form-control" id="editarNumero"
+                                    placeholder="Posición actual">
+                            </div>
+                            <div class="col">
+                                <input type="text" class="form-control" id="editarValor" placeholder="Valor">
+                            </div>
+                            <div class="col">
+                                <input type="number" class="form-control" id="editarPosicion"
+                                    placeholder="Nueva posición">
+                            </div>
+                            <div class="col">
+                                <button class="btn btn-primary btn-block" onclick="editarDia()">Editar</button>
+                            </div>
+                        </div>
+
+                        <!-- delete -->
+                        <div class="section-title">Eliminar</div>
+                        <div class="input-group mb-3">
+                            <input type="number" class="form-control" id="eliminarNumero"
+                                placeholder="Eliminar el elemento número">
+                            <div class="input-group-append">
+                                <button class="btn btn-danger" onclick="eliminarDia()">Eliminar</button>
+                            </div>
+                        </div>
+
+                        <!-- actions -->
+                        <div class="text-center mb-3">
+                            <button class="btn btn-info mr-2" onclick="mostrarTotal()">Total</button>
+                            <button class="btn btn-secondary" onclick="renderLista()">Ver lista</button>
+                        </div>
+
+                        <div id="mensaje" class="alert d-none"></div>
+                        <ul class="list-group mt-3 d-none" id="lista"></ul>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+        const mensaje = document.getElementById("mensaje");
+        const lista = document.getElementById("lista");
+
+        let dragIndex = null;
+
+        function mostrarMensaje(texto, tipo = "info") {
+            mensaje.className = `alert alert-${tipo}`;
+            mensaje.textContent = texto;
+            mensaje.classList.remove("d-none");
+        }
+
+        function mostrarDia() {
+            const n = parseInt(numero.value);
+            if (n >= 1 && n <= dias.length) {
+                mostrarMensaje(`Elemento: ${dias[n - 1]}`, "success");
+            } else {
+                mostrarMensaje("El elemento que busca no existe.", "danger");
+            }
+        }
+
+        function agregarDia() {
+            const valor = nuevoDia.value.trim();
+            const pos = parseInt(posicionAgregar.value);
+
+            if (!valor) return mostrarMensaje("Ingrese un valor.", "danger");
+            if (dias.includes(valor)) return mostrarMensaje("El elemento ya existe.", "warning");
+            if (isNaN(pos) || pos < 1 || pos > dias.length + 1)
+                return mostrarMensaje("Posición inválida.", "danger");
+
+            dias.splice(pos - 1, 0, valor);
+
+            nuevoDia.value = "";
+            posicionAgregar.value = "";
+            mostrarMensaje("Elemento agregado en la posición indicada.", "success");
+            renderLista();
+        }
+
+        function editarDia() {
+            const actual = parseInt(editarNumero.value);
+            const nuevoValor = editarValor.value.trim();
+            const nuevaPos = parseInt(editarPosicion.value);
+
+            if (
+                isNaN(actual) || actual < 1 || actual > dias.length ||
+                isNaN(nuevaPos) || nuevaPos < 1 || nuevaPos > dias.length ||
+                !nuevoValor
+            ) {
+                return mostrarMensaje("Datos inválidos.", "danger");
+            }
+
+            dias.splice(actual - 1, 1);
+            dias.splice(nuevaPos - 1, 0, nuevoValor);
+
+            editarNumero.value = "";
+            editarValor.value = "";
+            editarPosicion.value = "";
+
+            mostrarMensaje("Elemento editado y reubicado.", "success");
+            renderLista();
+        }
+
+        function eliminarDia() {
+            const n = parseInt(eliminarNumero.value);
+
+            if (isNaN(n) || n < 1 || n > dias.length) {
+                mostrarMensaje("Elemento inválido para eliminar.", "danger");
+                return;
+            }
+
+            const eliminado = dias.splice(n - 1, 1);
+            mostrarMensaje(`Elemento eliminado: ${eliminado[0]}`, "success");
+            eliminarNumero.value = "";
+            renderLista();
+        }
+
+        function mostrarTotal() {
+            mostrarMensaje(`Total de elementos: ${dias.length}`, "info");
+        }
+        function renderLista() {
+            lista.innerHTML = "";
+
+            dias.forEach((dia, i) => {
+                const li = document.createElement("li");
+                li.className = "list-group-item d-flex justify-content-between";
+                li.textContent = `${i + 1}. ${dia}`;
+                li.draggable = true;
+
+                li.addEventListener("dragstart", () => {
+                    dragIndex = i;
+                    li.classList.add("dragging");
+                });
+
+                li.addEventListener("dragend", () => {
+                    li.classList.remove("dragging");
+                });
+
+                li.addEventListener("dragover", (e) => {
+                    e.preventDefault();
+                });
+
+                li.addEventListener("drop", () => {
+                    const movido = dias.splice(dragIndex, 1)[0];
+                    dias.splice(i, 0, movido);
+                    renderLista();
+                });
+
+                lista.appendChild(li);
+            });
+
+            lista.classList.remove("d-none");
+        }
+    </script>
+
+</body>
+
+</html>
